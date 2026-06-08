@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>환경변수 .env 정리/검사기 | dotenv validator</title>
+    <meta name="description" content=".env 파일을 브라우저 안에서 검사하고 정리합니다. 중복 키, 빈 값, 형식 오류, 공개되면 위험한 환경변수명을 빠르게 확인하세요.">
+    <meta name="keywords" content=".env 검사기, 환경변수 검사, dotenv validator, env formatter, secret checker, env inspector">
+    <meta name="author" content="DevTool Hub">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://env-inspector.pages.dev/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="환경변수 .env 정리/검사기">
+    <meta property="og:url" content="https://env-inspector.pages.dev/">
+    <meta property="og:title" content="환경변수 .env 정리/검사기">
+    <meta property="og:description" content=".env 파일의 중복 키, 빈 값, 형식 오류, 위험 키를 브라우저에서만 검사합니다.">
+    <meta property="og:image" content="https://env-inspector.pages.dev/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="환경변수 .env 정리/검사기">
+    <meta name="twitter:description" content=".env 파일을 안전하게 정리하고 배포 전 실수를 줄이세요.">
+    <meta name="twitter:image" content="https://env-inspector.pages.dev/og-image.png">
+    <meta name="google-adsense-account" content="ca-pub-4832245126850620">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4832245126850620" crossorigin="anonymous"></script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "환경변수 .env 정리/검사기",
+      "url": "https://env-inspector.pages.dev/",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "inLanguage": "ko-KR",
+      "description": ".env 파일의 중복 키, 빈 값, 형식 오류, 위험한 공개 변수명을 검사하고 정리하는 무료 개발자 도구입니다.",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
+      "featureList": ["dotenv 형식 검사", "중복 키 탐지", "빈 값 탐지", "위험 키워드 탐지", "정렬된 .env 생성", "브라우저 내부 처리"],
+      "publisher": {"@type": "Organization", "name": "DevTool Hub"}
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": ".env 내용이 서버로 전송되나요?", "acceptedAnswer": {"@type": "Answer", "text": "아니요. 이 도구는 입력한 .env 내용을 브라우저 안에서만 파싱하고 검사합니다."}},
+        {"@type": "Question", "name": "어떤 오류를 검사하나요?", "acceptedAnswer": {"@type": "Answer", "text": "중복 키, 빈 값, 등호가 없는 줄, 공백이 포함된 키, NEXT_PUBLIC이나 VITE 같은 공개 접두사에 민감한 키워드가 포함된 경우를 검사합니다."}}
+      ]
+    }
+    </script>
+    <style>
+        :root {
+            --bg: #f3f6fb;
+            --surface: #fff;
+            --soft: #f8fafc;
+            --line: #d7e0ec;
+            --text: #111827;
+            --muted: #607083;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --ok: #047857;
+            --warn: #b45309;
+            --bad: #be123c;
+            --shadow: 0 14px 34px rgba(15, 23, 42, .09);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Pretendard, sans-serif;
+        }
+        button, textarea, input { font: inherit; }
+        .app {
+            width: min(1220px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 28px 0 38px;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .brand-mark {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            background: #111827;
+            color: #fff;
+            font-weight: 900;
+        }
+        h1 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: 0; }
+        .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(340px, 1fr) minmax(340px, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+        .panel, .seo-section {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 52px;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--line);
+        }
+        .panel-title { margin: 0; font-size: 16px; font-weight: 900; }
+        .panel-body { padding: 16px; }
+        textarea {
+            width: 100%;
+            min-height: 430px;
+            padding: 13px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #0f172a;
+            color: #dbeafe;
+            outline: none;
+            resize: vertical;
+            line-height: 1.55;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 13px;
+        }
+        textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+        }
+        .action-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            border: 1px solid var(--primary);
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 900;
+            cursor: pointer;
+        }
+        .action-btn:hover { background: var(--primary-dark); }
+        .action-btn.secondary {
+            color: #1f2937;
+            border-color: var(--line);
+            background: #fff;
+        }
+        .action-btn.secondary:hover {
+            color: var(--primary);
+            border-color: #bfdbfe;
+            background: #eff6ff;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .metric {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--soft);
+            padding: 12px;
+        }
+        .metric span {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 900;
+        }
+        .metric strong {
+            display: block;
+            margin-top: 5px;
+            font-size: 22px;
+            line-height: 1.2;
+        }
+        .status {
+            margin-bottom: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            background: #ecfdf5;
+            color: #065f46;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.45;
+        }
+        .status.warn { background: #fffbeb; color: #92400e; }
+        .status.bad { background: #fff1f2; color: #9f1239; }
+        .issue-list {
+            display: grid;
+            gap: 8px;
+            max-height: 340px;
+            overflow: auto;
+            padding-right: 4px;
+        }
+        .issue {
+            border: 1px solid var(--line);
+            border-left-width: 5px;
+            border-radius: 8px;
+            background: #fff;
+            padding: 10px 12px;
+            line-height: 1.45;
+        }
+        .issue strong { display: block; font-size: 13px; }
+        .issue span { color: var(--muted); font-size: 12px; }
+        .issue.error { border-left-color: var(--bad); }
+        .issue.warn { border-left-color: var(--warn); }
+        .issue.info { border-left-color: var(--primary); }
+        .ad-space { margin-top: 16px; text-align: center; }
+        .seo-section { margin-top: 16px; padding: 22px; line-height: 1.75; }
+        .seo-section h2 { margin: 0 0 12px; font-size: 20px; }
+        .seo-section h3 { margin: 22px 0 8px; font-size: 16px; }
+        .seo-section p, .seo-section li { color: #475569; font-size: 14px; }
+        .seo-section ul { margin: 8px 0 0; padding-left: 20px; }
+        @media (max-width: 960px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 680px) {
+            .app { width: min(100% - 20px, 1220px); padding-top: 18px; }
+            .summary, .action-row { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <main class="app">
+        <header class="topbar">
+            <div class="brand-mark">ENV</div>
+            <div>
+                <h1>환경변수 .env 정리/검사기</h1>
+                <p class="subtitle">중복 키, 빈 값, 위험한 공개 변수명을 브라우저 안에서만 검사합니다.</p>
+            </div>
+        </header>
+
+        <section class="layout">
+            <section class="panel">
+                <div class="panel-head">
+                    <h2 class="panel-title">.env 입력</h2>
+                    <span class="subtitle">서버 전송 없음</span>
+                </div>
+                <div class="panel-body">
+                    <textarea id="envInput" spellcheck="false" placeholder="DATABASE_URL=postgres://...
+JWT_SECRET=...
+NEXT_PUBLIC_API_URL=https://example.com"></textarea>
+                    <div class="action-row">
+                        <button class="action-btn" id="inspectBtn" type="button">검사</button>
+                        <button class="action-btn secondary" id="sampleBtn" type="button">샘플</button>
+                        <button class="action-btn secondary" id="clearBtn" type="button">초기화</button>
+                        <button class="action-btn secondary" id="copyBtn" type="button">정리본 복사</button>
+                    </div>
+                </div>
+            </section>
+
+            <aside>
+                <section class="panel">
+                    <div class="panel-head">
+                        <h2 class="panel-title">검사 결과</h2>
+                        <span class="subtitle" id="resultLabel">대기 중</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="status" id="status">.env 내용을 입력하고 검사 버튼을 누르세요.</div>
+                        <div class="summary">
+                            <div class="metric"><span>키</span><strong id="keyCount">0</strong></div>
+                            <div class="metric"><span>오류</span><strong id="errorCount">0</strong></div>
+                            <div class="metric"><span>주의</span><strong id="warnCount">0</strong></div>
+                            <div class="metric"><span>중복</span><strong id="duplicateCount">0</strong></div>
+                        </div>
+                        <div class="issue-list" id="issueList"></div>
+                    </div>
+                </section>
+
+                <div class="ad-space" style="text-align: center;">
+                    <div style="background-color: #e8f8f5; padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #c8ede5;">
+                        <p style="margin: 0; font-size: 14px; color: #16a085; font-weight: bold;">
+                            ❤️ 이 무료 툴이 프로젝트에 도움이 되셨나요?
+                        </p>
+                        <p style="margin: 5px 0 0 0; font-size: 13px; color: #555;">
+                            아래 추천 상품을 한 번 둘러봐 주시는 것만으로도 사이트 유지에 아주 큰 힘이 됩니다!
+                        </p>
+                    </div>
+                    <script src="https://ads-partners.coupang.com/g.js"></script>
+                    <script>
+                        new PartnersCoupang.G({"id":995347,"template":"carousel","trackingCode":"AF0745310","width":"100%","height":"140","tsource":""});
+                    </script>
+                    <p style="font-size: 12px; color: #b2bec3; margin-top: 10px; text-align: center;">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+                </div>
+            </aside>
+        </section>
+
+        <section class="panel" style="margin-top:16px;">
+            <div class="panel-head">
+                <h2 class="panel-title">정리된 .env</h2>
+                <span class="subtitle">키 이름 기준 정렬</span>
+            </div>
+            <div class="panel-body">
+                <textarea id="cleanOutput" readonly spellcheck="false"></textarea>
+            </div>
+        </section>
+
+        <section class="seo-section">
+            <h2>.env 파일을 배포 전에 한 번 더 확인하세요</h2>
+            <p>환경변수 파일은 데이터베이스 주소, API 키, JWT 시크릿, OAuth 클라이언트 정보처럼 중요한 설정을 담습니다. 작은 오타 하나로 배포가 실패하거나, 공개 접두사에 민감한 키를 넣어 브라우저에 노출되는 문제가 생길 수 있습니다. 이 도구는 .env 파일을 서버로 보내지 않고 브라우저 안에서만 검사해 실수를 빠르게 줄여줍니다.</p>
+
+            <h3>주요 검사 항목</h3>
+            <ul>
+                <li>등호가 없는 줄, 비어 있는 키, 공백이 포함된 키 같은 형식 오류</li>
+                <li>같은 키가 여러 번 선언된 중복 환경변수</li>
+                <li>값이 비어 있는 설정과 따옴표 짝이 맞지 않는 값</li>
+                <li>NEXT_PUBLIC, VITE, PUBLIC 같은 공개 접두사에 SECRET, TOKEN, KEY, PASSWORD가 섞인 위험 변수명</li>
+            </ul>
+
+            <h3>안전한 사용 방식</h3>
+            <p>실제 비밀값이 포함된 .env 파일은 외부 서비스에 붙여넣기 부담스럽습니다. Env Inspector는 입력한 내용을 네트워크로 전송하지 않고 현재 브라우저 탭에서만 파싱합니다. 그래도 운영 비밀값은 필요하면 일부 마스킹한 뒤 검사하는 습관을 추천합니다.</p>
+        </section>
+    </main>
+
+    <script>
+        const envInput = document.getElementById('envInput');
+        const cleanOutput = document.getElementById('cleanOutput');
+        const issueList = document.getElementById('issueList');
+        const statusEl = document.getElementById('status');
+        const resultLabel = document.getElementById('resultLabel');
+        const counters = {
+            key: document.getElementById('keyCount'),
+            error: document.getElementById('errorCount'),
+            warn: document.getElementById('warnCount'),
+            duplicate: document.getElementById('duplicateCount')
+        };
+        const publicPrefixes = ['NEXT_PUBLIC_', 'VITE_', 'PUBLIC_', 'REACT_APP_'];
+        const sensitiveWords = ['SECRET', 'TOKEN', 'PASSWORD', 'PRIVATE', 'KEY', 'CREDENTIAL', 'DATABASE_URL'];
+
+        function setStatus(text, level = 'ok') {
+            statusEl.textContent = text;
+            statusEl.className = `status ${level === 'bad' ? 'bad' : level === 'warn' ? 'warn' : ''}`;
+        }
+
+        function addIssue(issues, type, title, detail) {
+            issues.push({ type, title, detail });
+        }
+
+        function parseEnv(text) {
+            const rows = text.split(/\r?\n/);
+            const entries = [];
+            const issues = [];
+            const seen = new Map();
+
+            rows.forEach((raw, index) => {
+                const lineNumber = index + 1;
+                const line = raw.trim();
+                if (!line || line.startsWith('#')) return;
+                if (line.startsWith('export ')) {
+                    addIssue(issues, 'info', `${lineNumber}번 줄 export 제거 권장`, 'dotenv 파일에서는 export 없이 KEY=value 형식으로 쓰는 편이 호환성이 좋습니다.');
+                }
+                const normalized = line.replace(/^export\s+/, '');
+                const equalIndex = normalized.indexOf('=');
+                if (equalIndex < 1) {
+                    addIssue(issues, 'error', `${lineNumber}번 줄 형식 오류`, 'KEY=value 형식이 아닙니다.');
+                    return;
+                }
+                const key = normalized.slice(0, equalIndex).trim();
+                const value = normalized.slice(equalIndex + 1).trim();
+                if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+                    addIssue(issues, 'error', `${lineNumber}번 줄 키 이름 오류`, `${key} 키는 영문, 숫자, 밑줄만 사용하고 숫자로 시작할 수 없습니다.`);
+                }
+                if (!value) {
+                    addIssue(issues, 'warn', `${key} 값이 비어 있음`, `${lineNumber}번 줄에 값이 없습니다.`);
+                }
+                if ((value.startsWith('"') && !value.endsWith('"')) || (value.startsWith("'") && !value.endsWith("'"))) {
+                    addIssue(issues, 'warn', `${key} 따옴표 확인`, `${lineNumber}번 줄의 따옴표가 닫히지 않은 것처럼 보입니다.`);
+                }
+                if (seen.has(key)) {
+                    addIssue(issues, 'error', `${key} 중복 선언`, `${seen.get(key)}번 줄과 ${lineNumber}번 줄에 같은 키가 있습니다.`);
+                } else {
+                    seen.set(key, lineNumber);
+                }
+                const upperKey = key.toUpperCase();
+                const isPublic = publicPrefixes.some((prefix) => upperKey.startsWith(prefix));
+                const hasSensitiveWord = sensitiveWords.some((word) => upperKey.includes(word));
+                if (isPublic && hasSensitiveWord) {
+                    addIssue(issues, 'error', `${key} 공개 변수 위험`, '공개 접두사가 있는 변수는 브라우저 번들에 노출될 수 있습니다.');
+                } else if (hasSensitiveWord && value.length < 12) {
+                    addIssue(issues, 'warn', `${key} 값 길이 확인`, '민감 키로 보이지만 값이 짧습니다. 실제 값인지 확인하세요.');
+                }
+                entries.push({ key, value, lineNumber });
+            });
+
+            return { entries, issues };
+        }
+
+        function formatEntries(entries) {
+            return entries
+                .slice()
+                .sort((a, b) => a.key.localeCompare(b.key))
+                .map((entry) => `${entry.key}=${entry.value}`)
+                .join('\n');
+        }
+
+        function renderIssues(issues) {
+            if (!issues.length) {
+                issueList.innerHTML = '<div class="issue info"><strong>문제가 발견되지 않았습니다.</strong><span>배포 전에 실제 값과 공개 변수 여부를 한 번 더 확인하세요.</span></div>';
+                return;
+            }
+            issueList.innerHTML = issues.map((issue) => (
+                `<div class="issue ${issue.type}"><strong>${issue.title}</strong><span>${issue.detail}</span></div>`
+            )).join('');
+        }
+
+        function inspectEnv() {
+            const text = envInput.value;
+            if (!text.trim()) {
+                cleanOutput.value = '';
+                issueList.innerHTML = '';
+                counters.key.textContent = '0';
+                counters.error.textContent = '0';
+                counters.warn.textContent = '0';
+                counters.duplicate.textContent = '0';
+                resultLabel.textContent = '대기 중';
+                setStatus('.env 내용을 입력해 주세요.', 'bad');
+                return;
+            }
+            const { entries, issues } = parseEnv(text);
+            const errorCount = issues.filter((issue) => issue.type === 'error').length;
+            const warnCount = issues.filter((issue) => issue.type === 'warn').length;
+            const duplicateCount = issues.filter((issue) => issue.title.includes('중복')).length;
+            cleanOutput.value = formatEntries(entries);
+            counters.key.textContent = entries.length.toString();
+            counters.error.textContent = errorCount.toString();
+            counters.warn.textContent = warnCount.toString();
+            counters.duplicate.textContent = duplicateCount.toString();
+            resultLabel.textContent = '검사 완료';
+            renderIssues(issues);
+            if (errorCount) setStatus('수정이 필요한 오류가 있습니다.', 'bad');
+            else if (warnCount) setStatus('큰 오류는 없지만 확인할 항목이 있습니다.', 'warn');
+            else setStatus('좋습니다. 눈에 띄는 문제는 없습니다.');
+        }
+
+        async function copyClean() {
+            if (!cleanOutput.value.trim()) inspectEnv();
+            if (!cleanOutput.value.trim()) return;
+            await navigator.clipboard.writeText(cleanOutput.value);
+            setStatus('정리된 .env를 복사했습니다.');
+        }
+
+        document.getElementById('inspectBtn').addEventListener('click', inspectEnv);
+        document.getElementById('copyBtn').addEventListener('click', copyClean);
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            envInput.value = '';
+            cleanOutput.value = '';
+            issueList.innerHTML = '';
+            counters.key.textContent = '0';
+            counters.error.textContent = '0';
+            counters.warn.textContent = '0';
+            counters.duplicate.textContent = '0';
+            resultLabel.textContent = '대기 중';
+            setStatus('.env 내용을 입력하고 검사 버튼을 누르세요.');
+        });
+        document.getElementById('sampleBtn').addEventListener('click', () => {
+            envInput.value = [
+                'DATABASE_URL=postgres://user:pass@localhost:5432/app',
+                'JWT_SECRET=short',
+                'NEXT_PUBLIC_API_URL=https://api.example.com',
+                'NEXT_PUBLIC_SECRET_KEY=abc123',
+                'EMPTY_VALUE=',
+                'DATABASE_URL=duplicate',
+                'BAD KEY=value'
+            ].join('\n');
+            inspectEnv();
+        });
+        envInput.addEventListener('input', () => {
+            if (envInput.value.trim().length > 8) inspectEnv();
+        });
+    </script>
+</body>
+</html>
