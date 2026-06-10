@@ -1,2 +1,7 @@
+User-agent: Yeti
+Allow: /
+
 User-agent: *
 Allow: /
+
+Sitemap: https://env-inspector.pages.dev/sitemap.xml
